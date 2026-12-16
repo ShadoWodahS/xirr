@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>XIRR 收益计算器</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --fg: #172e30;
+        --muted: #647678;
+        --line: #e2e9e7;
+        --green: #007b65;
+        --in: #10aa89;
+        --out: #ed9753;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f7f6;
+        color: var(--fg);
+        font: 14px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: min(1120px, 93%);
+        margin: auto;
+        padding: 32px 0;
+      }
+      header,
+      .inline,
+      .actions,
+      .bar,
+      .legend,
+      footer,
+      .label,
+      .field,
+      .chip,
+      button {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      .bar,
+      footer {
+        justify-content: space-between;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        border: 0;
+        background: transparent;
+        justify-content: center;
+        gap: 7px;
+        padding: 0;
+        color: #486060;
+        min-height: 34px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      button:hover {
+        color: var(--green);
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      :focus-visible {
+        outline: 3px solid #30ac9270;
+        outline-offset: 2px;
+      }
+      svg {
+        width: 17px;
+        height: 17px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        fill: none;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 23px;
+        letter-spacing: -0.5px;
+        gap: 12px;
+      }
+      .logo {
+        width: 37px;
+        height: 37px;
+      }
+      .actions {
+        gap: 22px;
+      }
+      .solid {
+        background: #087863;
+        color: white;
+        padding: 0 17px;
+        height: 39px;
+        font-weight: 500;
+      }
+      .solid:hover {
+        background: #046150;
+        color: white;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: linear-gradient(112deg, #092f30, #0b4542 57%, #0a5750);
+        border-radius: 20px;
+        margin: 26px 0 22px;
+        color: white;
+        display: grid;
+        grid-template-columns: 31% 1fr;
+        align-items: center;
+        padding: 34px 3.4% 38px;
+        min-height: 204px;
+        box-shadow: 0 5px 12px #0a3c3009;
+      }
+      #art {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: -1;
+        stroke: none;
+      }
+      .label {
+        gap: 7px;
+        color: #d1e7e1;
+        font-weight: 500;
+        font-size: 15px;
+      }
+      .info {
+        min-height: 24px;
+        color: inherit;
+      }
+      .info:hover {
+        color: inherit;
+        opacity: 0.8;
+      }
+      .info svg {
+        width: 16px;
+        height: 16px;
+      }
+      #rate {
+        font: 600 clamp(46px, 5vw, 64px) / 1.18 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        letter-spacing: -2.6px;
+        color: #82f2ce;
+        display: block;
+        margin: 6px 0 10px;
+        overflow-wrap: anywhere;
+      }
+      #rate small {
+        font-size: 0.62em;
+        margin-left: 3px;
+      }
+      #rate.loss,
+      .loss {
+        color: #ffb882;
+      }
+      #rate.long {
+        font-size: 34px;
+        letter-spacing: -1px;
+      }
+      #period {
+        font-size: 13px;
+        color: #bfdad4;
+        gap: 7px;
+      }
+      #period svg {
+        width: 15px;
+        height: 15px;
+      }
+      .metrics {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding-bottom: 10px;
+      }
+      .metric {
+        padding: 0 8% 0 13%;
+        border-left: 1px solid #ffffff36;
+        min-width: 0;
+      }
+      .metric span {
+        color: #c6e0db;
+      }
+      .metric b {
+        display: block;
+        font-size: clamp(21px, 2.25vw, 29px);
+        font-weight: 550;
+        letter-spacing: -0.6px;
+        margin-top: 9px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+      }
+      .metric b.compact {
+        font-size: 18px;
+      }
+      .positive {
+        color: #82f2ce;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1.5fr) minmax(350px, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .card,
+      dialog {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 17px;
+        box-shadow: 0 3px 8px #20443904;
+        padding: 22px 25px 25px;
+        min-width: 0;
+      }
+      h2 {
+        font-size: 18px;
+        font-weight: 650;
+        gap: 10px;
+      }
+      .bar {
+        min-height: 35px;
+        margin-bottom: 19px;
+      }
+      .chip {
+        font-size: 12px;
+        font-weight: 400;
+        border-radius: 6px;
+        padding: 3px 8px;
+        color: var(--green);
+        background: #e9f7f2;
+      }
+      .bar .actions {
+        gap: 15px;
+      }
+      .bar button {
+        font-size: 13px;
+      }
+      #paste {
+        color: var(--green);
+      }
+      .vline {
+        width: 1px;
+        height: 14px;
+        background: var(--line);
+      }
+      .fields {
+        display: grid;
+        grid-template-columns: minmax(144px, 1.1fr) minmax(104px, 0.82fr) minmax(114px, 1.28fr) 32px;
+        gap: 14px;
+        align-items: center;
+      }
+      .thead {
+        color: var(--muted);
+        font-size: 13px;
+        padding: 0 0 10px 1px;
+        border-bottom: 1px solid var(--line);
+      }
+      #rows {
+        max-height: 440px;
+        overflow: auto;
+        padding: 2px 3px;
+        margin: 0 -3px;
+      }
+      .row {
+        padding: 8px 0;
+      }
+      .row:first-child {
+        padding-top: 14px;
+      }
+      .field {
+        height: 39px;
+        position: relative;
+        border: 1px solid #dce5e2;
+        border-radius: 8px;
+        padding: 0 11px;
+        gap: 8px;
+        background: white;
+      }
+      .field:hover {
+        border-color: #b2c9c3;
+      }
+      .field:focus-within,
+      textarea:focus {
+        border-color: #179980;
+        box-shadow: 0 0 0 3px #17998012;
+      }
+      .field.invalid {
+        border-color: #da7446;
+      }
+      .field svg,
+      .yen {
+        color: #809491;
+      }
+      input,
+      select {
+        background: none;
+        border: 0;
+        outline: none !important;
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        font-size: 15px;
+      }
+      input[type='date'] {
+        appearance: none;
+        -webkit-appearance: none;
+        position: static;
+        display: block;
+        font-family: inherit;
+      }
+      input::-webkit-date-and-time-value {
+        text-align: left;
+      }
+      input::-webkit-calendar-picker-indicator {
+        position: absolute;
+        right: 7px;
+        width: 22px;
+        cursor: pointer;
+        opacity: 0;
+      }
+      .date svg {
+        position: absolute;
+        right: 11px;
+        pointer-events: none;
+      }
+      .kind {
+        border: none;
+        background: #fff3e9;
+        color: #b65b1f;
+        gap: 6px;
+        font-weight: 500;
+        justify-content: center;
+      }
+      .kind.in {
+        background: #e6f7f2;
+        color: #008168;
+      }
+      .kind svg {
+        color: inherit;
+      }
+      .kind svg:last-of-type {
+        width: 14px;
+        margin-left: auto;
+      }
+      .kind select {
+        position: absolute;
+        inset: 0;
+        opacity: 0;
+      }
+      .amount {
+        font-weight: 500;
+      }
+      .remove {
+        color: #8b9b9a;
+      }
+      #clear:hover,
+      .remove:hover {
+        color: #ca5430;
+      }
+      .remove:hover {
+        background: #fff2ec;
+      }
+      #add {
+        width: 100%;
+        margin-top: 12px;
+        height: 42px;
+        gap: 6px;
+        border: 1px dashed #99c9bc;
+        background: #f6fcfa;
+        color: var(--green);
+        font-weight: 500;
+      }
+      #add:hover {
+        background: #e7f9f3;
+      }
+      .legend {
+        font-size: 12px;
+        color: var(--muted);
+        gap: 15px;
+      }
+      .legend span {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .legend span:before {
+        content: '';
+        width: 9px;
+        height: 9px;
+        background: var(--out);
+        border-radius: 3px;
+      }
+      .legend span:last-child:before {
+        background: var(--in);
+      }
+      #plot {
+        overflow-x: auto;
+        margin: 0 -6px;
+      }
+      .chart {
+        display: flex;
+        position: relative;
+        height: 275px;
+        margin: 0 4px;
+      }
+      .axis {
+        position: absolute;
+        top: var(--zero);
+        border-top: 1px solid #cddbd8;
+        width: 100%;
+      }
+      .gridline {
+        position: absolute;
+        top: var(--y);
+        border-top: 1px dashed #e4ecea;
+        width: 100%;
+      }
+      .column {
+        flex: 1;
+        position: relative;
+        display: flex;
+        align-items: center;
+        flex-direction: column;
+        font-size: 12px;
+      }
+      .column strong {
+        position: absolute;
+        background: white;
+        padding: 0 2px;
+        top: var(--tip);
+        font-weight: 550;
+        white-space: nowrap;
+        font-size: 12px;
+      }
+      .column i {
+        position: absolute;
+        top: var(--start);
+        height: var(--h);
+        width: 46%;
+        max-width: 36px;
+        border-radius: 0 0 6px 6px;
+        background: linear-gradient(#f6b175, var(--out));
+      }
+      .column.up i {
+        border-radius: 6px 6px 0 0;
+        background: linear-gradient(var(--in), #4bc6a8);
+      }
+      .column span {
+        position: absolute;
+        bottom: 0;
+        color: var(--muted);
+        font-size: 11.5px;
+      }
+      .column:hover {
+        background: #7fab980d;
+      }
+      .summary {
+        border-top: 1px solid var(--line);
+        margin: 23px 0 0;
+        padding-top: 14px;
+        display: grid;
+        gap: 12px;
+      }
+      .summary div {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      dt {
+        color: var(--muted);
+        font-size: 13px;
+        gap: 5px;
+      }
+      dd {
+        margin: 0;
+        font-weight: 500;
+        text-align: right;
+      }
+      #simple {
+        color: var(--green);
+        font-weight: 600;
+      }
+      #simple.down {
+        color: #b45724;
+      }
+      footer {
+        margin: 13px 3px;
+        color: #738684;
+        font-size: 12px;
+      }
+      footer .inline {
+        gap: 6px;
+      }
+      footer button {
+        font-size: 13px;
+      }
+      .empty {
+        color: var(--muted);
+        padding: 38px 8px;
+        text-align: center;
+      }
+      #notice {
+        background: #fff7eb;
+        color: #984915;
+        padding: 11px 16px;
+        margin: -7px 0 16px;
+        border-radius: 10px;
+        font-size: 13px;
+      }
+      dialog {
+        width: min(450px, 94%);
+        color: var(--fg);
+        padding: 24px;
+        box-shadow: 0 20px 80px #05201c29;
+      }
+      dialog::backdrop {
+        background: #0b242755;
+        backdrop-filter: blur(3px);
+      }
+      dialog p {
+        line-height: 1.8;
+        color: #526463;
+      }
+      dialog .bar {
+        margin-bottom: 10px;
+      }
+      dialog h3 {
+        font-size: 15px;
+        margin: 17px 0 5px;
+      }
+      .close {
+        width: 32px;
+      }
+      textarea {
+        display: block;
+        width: 100%;
+        padding: 12px;
+        resize: vertical;
+        margin: 14px 0;
+        border: 1px solid #cddbd8;
+        border-radius: 8px;
+        outline: none;
+      }
+      #feedback {
+        color: #bb4629;
+      }
+      dialog .actions {
+        justify-content: end;
+        margin-top: 18px;
+      }
+      @media (max-width: 1000px) {
+        .layout {
+          grid-template-columns: minmax(0, 1.4fr) minmax(336px, 1fr);
+          gap: 14px;
+        }
+        .card {
+          padding: 18px;
+        }
+        .fields {
+          gap: 9px;
+          grid-template-columns: minmax(133px, 1.1fr) minmax(92px, 0.8fr) minmax(100px, 1.13fr) 27px;
+        }
+        .metric {
+          padding-left: 9%;
+        }
+        .field {
+          padding: 0 8px;
+          gap: 5px;
+        }
+      }
+      @media (max-width: 890px) {
+        main {
+          max-width: 690px;
+          padding-top: 21px;
+        }
+        .layout {
+          grid-template-columns: 1fr;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          padding: 25px;
+          gap: 23px;
+        }
+        .metrics {
+          padding: 0;
+        }
+        .metric:first-child {
+          border: none;
+          padding-left: 0;
+        }
+        .metric {
+          padding-right: 2%;
+        }
+        #rate {
+          font-size: 54px;
+        }
+        .metric b {
+          font-size: 23px;
+        }
+        .card {
+          padding: 22px;
+        }
+      }
+      @media (max-width: 560px) {
+        main {
+          width: 94%;
+          padding-top: 14px;
+        }
+        h1 {
+          font-size: 18px;
+          gap: 7px;
+        }
+        .logo {
+          height: 30px;
+          width: 30px;
+        }
+        .actions {
+          gap: 11px;
+        }
+        header .solid {
+          height: 34px;
+          padding: 0 10px;
+          font-size: 12px;
+        }
+        #help span,
+        .date svg,
+        .kind svg:first-child,
+        .yen {
+          display: none;
+        }
+        #help svg {
+          width: 20px;
+          height: 20px;
+        }
+        .hero {
+          border-radius: 15px;
+          margin: 16px 0 14px;
+          padding: 21px 16px;
+        }
+        .metric span {
+          font-size: 12px;
+        }
+        .metric b {
+          font-size: clamp(15px, 4.4vw, 21px);
+          margin-top: 6px;
+        }
+        .metric b.compact {
+          font-size: 13px;
+        }
+        .metric {
+          padding-left: 8%;
+        }
+        h2 {
+          font-size: 16px;
+          gap: 6px;
+        }
+        .bar .actions {
+          gap: 10px;
+        }
+        .card {
+          padding: 14px 12px 16px;
+          border-radius: 14px;
+        }
+        .bar {
+          margin-bottom: 11px;
+        }
+        .fields {
+          grid-template-columns: minmax(107px, 1.2fr) minmax(65px, 0.75fr) minmax(74px, 1fr) 23px;
+          gap: 6px;
+        }
+        input,
+        select {
+          font-size: 13px;
+        }
+        input[type='date'] {
+          min-width: 0;
+        }
+        .field {
+          padding: 0 5px;
+          gap: 2px;
+        }
+        input::-webkit-calendar-picker-indicator {
+          right: 0;
+          width: 100%;
+          height: 100%;
+        }
+        .kind {
+          font-size: 13px;
+          padding: 0 7px;
+        }
+        footer {
+          align-items: flex-start;
+          gap: 10px;
+        }
+        footer .inline {
+          margin-top: 7px;
+        }
+        #clear svg {
+          display: none;
+        }
+        .chip {
+          padding: 2px 5px;
+        }
+      }
+      @media (max-width: 360px) {
+        .fields {
+          grid-template-columns: 98px 57px minmax(74px, 1fr) 18px;
+          gap: 4px;
+        }
+        .field {
+          padding: 0 4px;
+        }
+        .remove svg {
+          width: 15px;
+        }
+        .amount input {
+          font-size: 12px;
+        }
+        .bar .actions {
+          gap: 6px;
+        }
+        .column span,
+        .column strong {
+          font-size: 10px;
+        }
+        .chart {
+          margin: 0;
+        }
+        .metric b {
+          font-size: 14px;
+        }
+        .summary dd {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" style="position: absolute; width: 0; height: 0" aria-hidden="true">
+      <defs>
+        <symbol id="question" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M9 9a3 3 0 1 1 5 2.3C12.5 12.4 12 12.4 12 14m0 3h.01" />
+        </symbol>
+        <symbol id="info" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 16v-5m0-4h.01" />
+        </symbol>
+        <symbol id="export" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" /></symbol>
+        <symbol id="calendar" viewBox="0 0 24 24">
+          <rect x="3" y="5" width="18" height="16" rx="3" />
+          <path d="M8 3v4m8-4v4M3 10h18" />
+        </symbol>
+        <symbol id="clipboard" viewBox="0 0 24 24">
+          <rect x="8" y="3" width="8" height="4" rx="1.5" />
+          <path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8m-8 4h6" />
+        </symbol>
+        <symbol id="trash" viewBox="0 0 24 24">
+          <path d="M3 6h18M9 6V3h6v3m-10 0 1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13m-9 4v7m4-7v7" />
+        </symbol>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></symbol>
+        <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3.5 10a8.5 8.5 0 1 1 1.2 7" /></symbol>
+        <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM8.5 12l2.5 2.5 5-5" /></symbol>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5H7m12 0v12" /></symbol>
+        <symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6" /></symbol>
+      </defs>
+    </svg>
+    <main>
+      <header>
+        <h1 class="inline">
+          <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+            <rect width="40" height="40" fill="#087863" rx="12" stroke="none" />
+            <path stroke="#fff" stroke-width="3" d="M9 28v-6m7 6V17m7 11v-8m7 8V12" />
+            <path stroke="#97f4cb" stroke-width="2.3" d="m8 16 7-6 8 3 7-6" /></svg
+          >XIRR 收益计算器
+        </h1>
+        <div class="actions">
+          <button id="help" aria-label="使用说明">
+            <svg><use href="#question" /></svg><span>使用说明</span>
+          </button>
+          <button id="download" class="solid">
+            <svg><use href="#export" /></svg>导出 CSV
+          </button>
+        </div>
+      </header>
+      <section class="hero" aria-label="收益概览">
+        <svg id="art" viewBox="0 0 1120 220" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="silk">
+              <stop stop-color="#5df3c7" stop-opacity="0" />
+              <stop offset=".48" stop-color="#21d5ae" stop-opacity=".4" />
+              <stop offset="1" stop-color="#87fad0" stop-opacity=".85" />
+            </linearGradient>
+          </defs>
+          <g id="waves" fill="none" stroke="url(#silk)" stroke-width=".85"></g>
+        </svg>
+        <div>
+          <div class="label">
+            年化收益率 (XIRR)<button class="info" aria-label="了解年化收益率">
+              <svg><use href="#info" /></svg>
+            </button>
+          </div>
+          <output id="rate">—</output>
+          <div id="period" class="inline">
+            <svg><use href="#calendar" /></svg><span id="days"></span>
+          </div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><span>累计投入</span><b id="paid">—</b></div>
+          <div class="metric"><span>累计回收</span><b id="received">—</b></div>
+          <div class="metric"><span>净收益</span><b id="profit">—</b></div>
+        </div>
+      </section>
+      <p id="notice" role="status" hidden></p>
+      <div class="layout">
+        <section class="card">
+          <div class="bar">
+            <h2 class="inline">现金流明细<span class="chip" id="count">示例数据</span></h2>
+            <div class="actions">
+              <button id="paste">
+                <svg><use href="#clipboard" /></svg>粘贴导入
+              </button>
+              <span class="vline"></span>
+              <button id="clear">
+                <svg><use href="#trash" /></svg>清空
+              </button>
+            </div>
+          </div>
+          <div class="fields thead"><span>日期</span><span>类型</span><span>金额（元）</span></div>
+          <div id="rows"></div>
+          <button id="add">
+            <svg><use href="#plus" /></svg>添加现金流
+          </button>
+        </section>
+        <section class="card">
+          <div class="bar">
+            <h2>现金流分布</h2>
+            <div class="legend"><span>投入</span><span>回收</span></div>
+          </div>
+          <div id="plot"></div>
+          <dl class="summary">
+            <div>
+              <dt>投资区间</dt>
+              <dd id="range">—</dd>
+            </div>
+            <div>
+              <dt class="inline">
+                累计收益率<button class="info" aria-label="了解累计收益率">
+                  <svg><use href="#info" /></svg>
+                </button>
+              </dt>
+              <dd id="simple">—</dd>
+            </div>
+          </dl>
+        </section>
+      </div>
+      <footer>
+        <span class="inline"
+          ><svg><use href="#shield" /></svg>仅在本机计算，刷新或关闭前请导出数据</span
+        ><button id="sample">
+          <svg><use href="#reset" /></svg>载入示例
+        </button>
+      </footer>
+    </main>
+    <template id="row">
+      <div class="fields row">
+        <label class="field date"
+          ><input type="date" min="0001-01-01" max="9999-12-31" required /><svg><use href="#calendar" /></svg
+        ></label>
+        <label class="field kind"
+          ><svg><use href="#arrow" /></svg><span></span><svg><use href="#chevron" /></svg>
+          <select>
+            <option value="-1">投入</option>
+            <option value="1">回收</option>
+          </select>
+        </label>
+        <label class="field amount"
+          ><span class="yen">¥</span><input inputmode="decimal" placeholder="0.00" autocomplete="off" maxlength="22" required
+        /></label>
+        <button class="remove" title="删除这笔现金流">
+          <svg><use href="#trash" /></svg>
+        </button>
+      </div>
+    </template>
+    <dialog id="guide">
+      <div class="bar">
+        <h2>使用说明</h2>
+        <button class="close" aria-label="关闭">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <h3>如何填写现金流？</h3>
+      <p>
+        先清空示例，再按实际日期逐笔填写正数金额。买入、追加本金和手续费选「投入」，卖出、取现和分红选「回收」。日期可以乱序，计算时会自动排序并合并同日金额。
+      </p>
+      <h3>还持有部分资产怎么办？</h3>
+      <p>在估值日添加一笔「回收」，填入剩余持仓的总市值。之后更新估值时，请替换这笔记录，避免重复计算。</p>
+      <h3>年化收益率 (XIRR)</h3>
+      <p>
+        按实际间隔天数和每年 365 天折算，求使全部现金流净现值为零的年利率。至少需要两个不同日期和方向相反的现金流。短期结果年化后可能很大。
+      </p>
+      <h3>累计收益率</h3>
+      <p>净收益 ÷ 累计投入。净收益等于累计回收减去累计投入。该指标不考虑每笔资金的持有时间。</p>
+    </dialog>
+    <dialog id="importer">
+      <div class="bar">
+        <h2>粘贴导入</h2>
+        <button class="close" aria-label="关闭">
+          <svg><use href="#x" /></svg>
+        </button>
+      </div>
+      <p>从表格复制日期、金额两列，投入用负数，回收用正数。每行一笔，支持制表符、空格或英文逗号分隔。</p>
+      <textarea
+        rows="7"
+        id="batch"
+        aria-label="日期和金额"
+        placeholder="2025-01-01    -10000&#10;2025-06-30    -5000&#10;2026-01-01     16800"
+      ></textarea>
+      <p id="feedback" role="alert"></p>
+      <div class="actions"><button id="append">追加到末尾</button><button class="solid" id="replace">替换全部并导入</button></div>
+    </dialog>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const example = [
+        ['2024-01-15', -30000],
+        ['2024-05-20', -15000],
+        ['2024-09-10', 5000],
+        ['2025-01-15', -10000],
+        ['2025-07-15', 60200],
+      ];
+      const money = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
+      const fixed = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const dayMs = 86400000;
+      function parseDay(value) {
+        const time = Date.parse(value + 'T00:00:00Z');
+        return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value && !value.startsWith('0000')
+          ? time / dayMs
+          : NaN;
+      }
+      function cents(value) {
+        const raw = value.trim().replace(/^¥\s*/, '');
+        if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?$/.test(raw)) return NaN;
+        const result = Math.round(Number(raw.replaceAll(',', '')) * 100);
+        return result > 0 && result <= 99999999999999 ? result : NaN;
+      }
+      function percent(rate) {
+        const n = rate * 100;
+        if (Math.abs(n) >= 1e6) return n.toExponential(3);
+        return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2);
+      }
+      // 金额以分累计。令 x = ln(1 + r)，从折现指数中减去最大值，避免长周期溢出。
+      function xirr(flows) {
+        const daily = new Map();
+        for (const { day, value } of flows) daily.set(day, (daily.get(day) || 0) + value);
+        const entries = [...daily].filter(([, v]) => v).sort((a, b) => a[0] - b[0]);
+        if (daily.size < 2) return { error: '请填写至少两个不同的现金流日期。' };
+        if (entries.length < 2) return { error: '同日现金流抵消后，有效日期不足，无法确定年化收益率。' };
+        const first = entries[0][0],
+          last = entries[entries.length - 1][0];
+        const signs = entries.slice(1).filter(([, v], i) => v * entries[i][1] < 0).length;
+        if (!signs) return { error: '请至少录入一笔投入和一笔回收，且同日合并后仍有正负现金流。' };
+        function npv(x) {
+          let sum = 0;
+          const base = x < 0 ? last : first;
+          for (const [day, v] of entries) sum += v * Math.exp((-x * (day - base)) / 365);
+          return sum;
+        }
+        function bisect(a, b, fa) {
+          for (let i = 0; i < 85; i++) {
+            const mid = (a + b) / 2,
+              fm = npv(mid);
+            if (!fm || mid === a || mid === b) return mid;
+            if (fm < 0 === fa < 0) a = mid;
+            else b = mid;
+          }
+          return (a + b) / 2;
+        }
+        const roots = [];
+        function addRoot(x) {
+          if (!roots.some((r) => Math.abs(x - r) < 1e-9)) roots.push(x);
+        }
+        // 现金流只换向一次时根唯一。多次换向时扫描正负区间并提示歧义。
+        const limit = 700;
+        if (signs === 1) {
+          const fa = npv(-limit);
+          if (npv(0) === 0) addRoot(0);
+          else if (fa * npv(limit) <= 0) addRoot(bisect(-limit, limit, fa));
+        } else {
+          if (npv(0) === 0) addRoot(0);
+          // 检测采样点之间的极值，补充没有变号的重根及相距很近的根。
+          function slope(x) {
+            const base = x < 0 ? last : first;
+            let sum = 0;
+            for (const [day, v] of entries) sum -= v * (day - first) * Math.exp((-x * (day - base)) / 365);
+            return sum;
+          }
+          for (const direction of [-1, 1]) {
+            let a = 0,
+              fa = npv(a),
+              sa = slope(a);
+            while (Math.abs(a) < limit) {
+              const b = direction * Math.min(limit, Math.abs(a) * 1.025 + 0.0001);
+              const fb = npv(b);
+              if (fb === 0) addRoot(b);
+              else if (fa * fb < 0) addRoot(bisect(a, b, fa));
+              const sb = slope(b);
+              if (sa * sb < 0 && fa * fb > 0) {
+                let lo = a,
+                  hi = b;
+                for (let i = 0; i < 60; i++) {
+                  const mid = (lo + hi) / 2;
+                  if (slope(mid) * sa > 0) lo = mid;
+                  else hi = mid;
+                }
+                const x = (lo + hi) / 2,
+                  fx = npv(x);
+                const base = x < 0 ? last : first;
+                const norm = entries.reduce((sum, [day, v]) => sum + Math.abs(v) * Math.exp((-x * (day - base)) / 365), 0);
+                if (Math.abs(fx) < norm * 1e-14) addRoot(x);
+                else if (fx * fa < 0) {
+                  addRoot(bisect(a, x, fa));
+                  addRoot(bisect(x, b, fx));
+                }
+              }
+              a = b;
+              fa = fb;
+              sa = sb;
+            }
+          }
+        }
+        if (!roots.length) return { error: '未找到可计算的年化收益率，请核对金额、日期和现金流方向。' };
+        if (roots.length > 1) {
+          const values = roots.sort((a, b) => a - b).map((x) => percent(Math.expm1(x)) + '%');
+          return { error: '这组现金流有多个年化收益率解，包括 ' + values.slice(0, 4).join('、') + '，无法给出唯一结果。' };
+        }
+        return { rate: Math.expm1(roots[0]) };
+      }
+
+      // 纯装饰背景，曲线与数值无关。
+      for (let i = 0; i < 40; i++) {
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute(
+          'd',
+          `M-10 ${196 + i * 3} C260 ${275 + i},330 ${92 + i * 4},585 ${180 + i * 1.9} S850 ${254 - i * 4.1},1150 ${18 + i * 4}`
+        );
+        path.setAttribute('opacity', 0.48 - i * 0.006);
+        $('waves').append(path);
+      }
+
+      function plot(flows) {
+        const plot = $('plot');
+        if (!flows.length) {
+          plot.innerHTML = '<p class="empty">填写日期和金额后显示现金流分布</p>';
+          return;
+        }
+        const chart = document.createElement('div');
+        chart.className = 'chart';
+        chart.style.minWidth = flows.length * (window.innerWidth <= 360 ? 55 : 61) + 'px';
+        const high = flows.reduce((a, f) => Math.max(a, f.value), 0);
+        const low = flows.reduce((a, f) => Math.min(a, f.value), 0);
+        const scale = 195 / (high - low);
+        const zero = 28 + high * scale;
+        chart.style.setProperty('--zero', zero + 'px');
+        for (const y of [8, 66, 124, 182, 240]) {
+          if (Math.abs(y - zero) > 14) chart.insertAdjacentHTML('beforeend', '<div class="gridline" style="--y:' + y + 'px"></div>');
+        }
+        chart.insertAdjacentHTML('beforeend', '<div class="axis"></div>');
+        for (const { date, value } of flows) {
+          const up = value > 0,
+            h = Math.max(2, Math.abs(value) * scale);
+          const col = document.createElement('div');
+          col.className = 'column' + (up ? ' up' : '');
+          col.style.setProperty('--h', h + 'px');
+          col.style.setProperty('--start', (up ? zero - h : zero + 1) + 'px');
+          col.style.setProperty('--tip', (up ? zero - h - 22 : zero + h + 5) + 'px');
+          const amount = Math.abs(value) / 100;
+          const label =
+            amount >= 1e8 ? +(amount / 1e8).toFixed(2) + '亿' : amount >= 1e5 ? +(amount / 1e4).toFixed(2) + '万' : money.format(amount);
+          col.title = date + '  ' + (up ? '回收' : '投入') + ' ¥' + money.format(amount);
+          col.setAttribute('aria-label', col.title);
+          const strong = document.createElement('strong');
+          strong.textContent = (up ? '+' : '−') + label;
+          const tick = document.createElement('span');
+          tick.textContent = date.slice(2).replaceAll('-', '.');
+          col.append(strong, document.createElement('i'), tick);
+          chart.append(col);
+        }
+        plot.replaceChildren(chart);
+      }
+      function metric(name, value) {
+        const el = $(name);
+        const sign = value < 0 ? '−' : name === 'profit' && value > 0 ? '+' : '';
+        el.textContent = sign + '¥' + money.format(Math.abs(value) / 100);
+        el.classList.toggle('compact', el.textContent.length > 10);
+        el.classList.toggle('positive', name === 'profit' && value > 0);
+        el.classList.toggle('loss', value < 0);
+      }
+      let isExample = true;
+      let validFlows = [];
+      function update() {
+        const rows = [...$('rows').children];
+        let paid = 0,
+          received = 0,
+          error = '';
+        const flows = [];
+        for (const [i, row] of rows.entries()) {
+          const date = row.querySelector('input[type=date]').value;
+          const day = parseDay(date);
+          const value = cents(row.querySelector('.amount input').value) * Number(row.querySelector('select').value);
+          const invalidDate = !Number.isFinite(day);
+          row.querySelector('.date').classList.toggle('invalid', invalidDate);
+          row.querySelector('.amount').classList.toggle('invalid', !value);
+          if (invalidDate || !value) {
+            error ||= '请检查第 ' + (i + 1) + ' 笔的' + (invalidDate ? '日期。' : '金额，请填写小于一万亿的正数，最多两位小数。');
+            continue;
+          }
+          if (value > 0) received += value;
+          else paid -= value;
+          flows.push({ date, day, value });
+        }
+        flows.sort((a, b) => a.day - b.day);
+        if (!Number.isSafeInteger(paid) || !Number.isSafeInteger(received)) error = '累计金额过大，请缩小金额。';
+        validFlows = error ? [] : flows;
+        $('count').textContent = isExample ? '示例数据' : rows.length + ' 笔';
+        $('download').disabled = !validFlows.length;
+        $('clear').disabled = !rows.length;
+        const result = validFlows.length ? xirr(flows) : {};
+        const rate = result.rate;
+        const message = error || result.error || (rate === -1 ? '年化收益率极接近 −100%，显示值已四舍五入。' : '');
+        $('notice').textContent = message;
+        $('notice').hidden = !message;
+        $('rate').textContent = '—';
+        $('rate').className = '';
+        if (Number.isFinite(rate)) {
+          const value = percent(rate);
+          $('rate').textContent = (Number(value) > 0 ? '+' : '') + value;
+          const symbol = document.createElement('small');
+          symbol.textContent = '%';
+          $('rate').append(symbol);
+          $('rate').classList.toggle('loss', rate < 0);
+          $('rate').classList.toggle('long', value.length > 7);
+        }
+        if (error || !rows.length) {
+          for (const key of ['paid', 'received', 'profit', 'range', 'simple']) $(key).textContent = '—';
+          $('days').textContent = error ? '等待完善现金流' : '添加现金流后自动计算';
+        } else {
+          const first = flows[0],
+            last = flows[flows.length - 1];
+          $('days').textContent = '投资时长 ' + (last.day - first.day) + ' 天';
+          $('range').textContent = (first.date + ' 至 ' + last.date).replaceAll('-', '.');
+          metric('paid', paid);
+          metric('received', received);
+          metric('profit', received - paid);
+          $('simple').textContent = paid ? (received > paid ? '+' : '') + percent((received - paid) / paid) + '%' : '—';
+          $('simple').classList.toggle('down', received < paid);
+        }
+        plot(validFlows);
+      }
+      function setType(row) {
+        const kind = row.querySelector('.kind');
+        const up = kind.querySelector('select').value === '1';
+        kind.classList.toggle('in', up);
+        kind.querySelector('span').textContent = up ? '回收' : '投入';
+        kind.querySelector('svg').style.transform = up ? 'rotate(180deg)' : '';
+      }
+      function addRow(date, amount) {
+        const row = $('row').content.firstElementChild.cloneNode(true);
+        const input = row.querySelector('.amount input');
+        row.querySelector('input[type=date]').value = date;
+        row.querySelector('select').value = amount > 0 ? '1' : '-1';
+        setType(row);
+        input.value = amount ? fixed.format(Math.abs(amount)) : '';
+        input.onfocus = () => {
+          input.value = input.value.replaceAll(',', '');
+          input.select();
+        };
+        input.onblur = () => {
+          const value = cents(input.value);
+          if (value) input.value = fixed.format(value / 100);
+        };
+        row.oninput = () => {
+          isExample = false;
+          setType(row);
+          update();
+        };
+        row.querySelector('button').onclick = () => {
+          row.remove();
+          isExample = false;
+          labelRows();
+          update();
+        };
+        $('rows').append(row);
+        return input;
+      }
+      function labelRows() {
+        [...$('rows').children].forEach((row, i) => {
+          const names = ['日期', '类型', '金额', '删除'];
+          row.querySelectorAll('input,select,button').forEach((el, j) => el.setAttribute('aria-label', '第' + (i + 1) + '笔' + names[j]));
+        });
+      }
+      function loadRows(list, append = false) {
+        if (!append) $('rows').replaceChildren();
+        isExample = list === example;
+        for (const [date, value] of list) addRow(date, value);
+        labelRows();
+        update();
+        $('rows').scrollTop = append ? $('rows').scrollHeight : 0;
+      }
+      $('add').onclick = () => {
+        const now = new Date();
+        const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        isExample = false;
+        const input = addRow(date, 0);
+        labelRows();
+        update();
+        input.focus();
+      };
+      $('clear').onclick = () => {
+        if (isExample || confirm('清空全部现金流？未导出的记录将丢失。')) loadRows([]);
+      };
+      $('sample').onclick = () => {
+        if (isExample || !$('rows').childElementCount || confirm('用示例数据替换当前现金流？')) loadRows(example);
+      };
+      $('help').onclick = () => $('guide').showModal();
+      document.querySelectorAll('.info').forEach((b) => (b.onclick = $('help').onclick));
+      document.querySelectorAll('.close').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+      $('paste').onclick = () => {
+        $('feedback').textContent = '';
+        $('importer').showModal();
+        $('batch').focus();
+      };
+      function parseBatch(text) {
+        const list = [];
+        for (const [index, line] of text.split(/\r?\n/).entries()) {
+          const s = line.trim();
+          if (!s || /^日期[\s,]+金额/.test(s)) continue;
+          const match = s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})(?:\s*,\s*|\s+)([+\-−]?)(.+)$/);
+          if (match) {
+            const date = match[1] + '-' + match[2].padStart(2, '0') + '-' + match[3].padStart(2, '0');
+            const value = cents(match[5]);
+            if (Number.isFinite(parseDay(date)) && value) {
+              list.push([date, ((/[−-]/.test(match[4]) ? -1 : 1) * value) / 100]);
+              continue;
+            }
+          }
+          throw Error('第 ' + (index + 1) + ' 行无效，请检查日期和非零金额（最多两位小数）。');
+        }
+        if (!list.length) throw Error('请粘贴日期和金额。');
+        return list;
+      }
+      function importRows(append) {
+        let list;
+        try {
+          list = parseBatch($('batch').value);
+        } catch (e) {
+          $('feedback').textContent = e.message;
+          return;
+        }
+        if (!append && !isExample && $('rows').childElementCount && !confirm('确认替换当前全部现金流？')) return;
+        loadRows(list, append);
+        $('importer').close();
+        $('batch').value = '';
+      }
+      $('append').onclick = () => importRows(true);
+      $('replace').onclick = () => importRows(false);
+      $('download').onclick = () => {
+        const records = validFlows.map((f) => f.date + ',' + (f.value / 100).toFixed(2));
+        const blob = new Blob(['\ufeff日期,金额（元）\r\n' + records.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'XIRR现金流.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      };
+      loadRows(example);
+    </script>
+  </body>
+</html>
