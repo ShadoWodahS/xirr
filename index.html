@@ -947,13 +947,7 @@
     <script>
       'use strict';
       const $ = (id) => document.getElementById(id);
-      const example = [
-        ['2024-01-15', -30000],
-        ['2024-05-20', -15000],
-        ['2024-09-10', 5000],
-        ['2025-01-15', -10000],
-        ['2025-07-15', 60200],
-      ];
+      const example = [];
       const money = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 });
       const fixed = new Intl.NumberFormat('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       const dayMs = 86400000;
